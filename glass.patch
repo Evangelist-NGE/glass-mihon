@@ -1,0 +1,389 @@
+diff --git a/app/src/main/java/eu/kanade/presentation/library/components/CommonMangaItem.kt b/app/src/main/java/eu/kanade/presentation/library/components/CommonMangaItem.kt
+index 0ec67f5..8acbd28 100644
+--- a/app/src/main/java/eu/kanade/presentation/library/components/CommonMangaItem.kt
++++ b/app/src/main/java/eu/kanade/presentation/library/components/CommonMangaItem.kt
+@@ -1,6 +1,7 @@
+ package eu.kanade.presentation.library.components
+ 
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.border
+ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxScope
+@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+-import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.material3.FilledIconButton
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButtonDefaults
+@@ -41,6 +42,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
+ import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.core.components.BadgeGroup
++import tachiyomi.presentation.core.components.GlassRim
+ import tachiyomi.presentation.core.i18n.stringResource
+ import tachiyomi.presentation.core.util.selectedBackground
+ import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
+@@ -127,7 +129,7 @@ private fun BoxScope.CoverTextOverlay(
+ ) {
+     Box(
+         modifier = Modifier
+-            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
++            .clip(MaterialTheme.shapes.extraSmall)
+             .background(
+                 Brush.verticalGradient(
+                     0f to Color.Transparent,
+@@ -245,6 +247,11 @@ private fun MangaGridCover(
+     ) {
+         cover()
+         content?.invoke(this)
++        Box(
++            modifier = Modifier
++                .matchParentSize()
++                .border(1.dp, GlassRim, MaterialTheme.shapes.extraSmall),
++        )
+         if (badgesStart != null) {
+             BadgeGroup(
+                 modifier = Modifier
+@@ -387,12 +394,14 @@ private fun ContinueReadingButton(
+     Box(modifier = modifier) {
+         FilledIconButton(
+             onClick = onClick,
+-            shape = MaterialTheme.shapes.small,
++            shape = CircleShape,
+             colors = IconButtonDefaults.filledIconButtonColors(
+                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+                 contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
+             ),
+-            modifier = Modifier.size(size),
++            modifier = Modifier
++                .size(size)
++                .border(1.dp, GlassRim, CircleShape),
+         ) {
+             Icon(
+                 imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+diff --git a/app/src/main/java/eu/kanade/presentation/theme/TachiyomiTheme.kt b/app/src/main/java/eu/kanade/presentation/theme/TachiyomiTheme.kt
+index f0961b7..3cde1b4 100644
+--- a/app/src/main/java/eu/kanade/presentation/theme/TachiyomiTheme.kt
++++ b/app/src/main/java/eu/kanade/presentation/theme/TachiyomiTheme.kt
+@@ -2,11 +2,14 @@ package eu.kanade.presentation.theme
+ 
+ import android.content.Context
+ import androidx.compose.foundation.isSystemInDarkTheme
++import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material3.ColorScheme
+ import androidx.compose.material3.MaterialExpressiveTheme
++import androidx.compose.material3.Shapes
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.dp
+ import eu.kanade.domain.ui.model.AppTheme
+ import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
+ import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
+@@ -65,10 +68,19 @@ private fun BaseTachiyomiTheme(
+                 isAmoled = isAmoled,
+             )
+         },
++        shapes = GlassShapes,
+         content = content,
+     )
+ }
+ 
++private val GlassShapes = Shapes(
++    extraSmall = RoundedCornerShape(12.dp),
++    small = RoundedCornerShape(16.dp),
++    medium = RoundedCornerShape(20.dp),
++    large = RoundedCornerShape(26.dp),
++    extraLarge = RoundedCornerShape(32.dp),
++)
++
+ private fun getThemeColorScheme(
+     context: Context,
+     appTheme: AppTheme,
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+index a2b5add..51b965c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+@@ -2,9 +2,27 @@ package eu.kanade.tachiyomi.ui.home
+ 
+ import androidx.activity.compose.BackHandler
+ import androidx.compose.animation.AnimatedContent
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.animateColorAsState
++import androidx.compose.animation.expandVertically
++import androidx.compose.animation.shrinkVertically
+ import androidx.compose.animation.togetherWith
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.consumeWindowInsets
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.navigationBars
++import androidx.compose.foundation.layout.navigationBarsPadding
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.selection.selectable
++import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.material3.Badge
++import androidx.compose.material3.BadgedBox
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+@@ -18,10 +36,17 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.style.TextOverflow
+@@ -49,6 +74,7 @@ import mihon.app.di.appGraph
+ import soup.compose.material.motion.animation.materialFadeThroughIn
+ import soup.compose.material.motion.animation.materialFadeThroughOut
+ import tachiyomi.i18n.MR
++import tachiyomi.presentation.core.components.glass
+ import tachiyomi.presentation.core.i18n.pluralStringResource
+ 
+ object HomeScreen : Screen() {
+@@ -87,9 +113,11 @@ object HomeScreen : Screen() {
+                     NavigationSuiteType.NavigationBar
+                 }
+                 val navigationSuiteState = rememberNavigationSuiteScaffoldState()
++                var showBar by remember { mutableStateOf(true) }
+                 LaunchedEffect(navigationSuiteState, tabletUi) {
+                     if (tabletUi) navigationSuiteState.show()
+                     showBottomNavEvent.receiveAsFlow().collectLatest { show ->
++                        showBar = show
+                         if (tabletUi || show) {
+                             navigationSuiteState.show()
+                         } else {
+@@ -98,18 +126,7 @@ object HomeScreen : Screen() {
+                     }
+                 }
+ 
+-                NavigationSuiteScaffold(
+-                    navigationSuiteType = navigationSuiteType,
+-                    state = navigationSuiteState,
+-                    navigationSuiteColors = NavigationSuiteDefaults.colors(
+-                        navigationRailContainerColor = MaterialTheme.colorScheme
+-                            .surfaceColorAtElevation(3.dp),
+-                    ),
+-                    navigationItemVerticalArrangement = Arrangement.Center,
+-                    navigationItems = {
+-                        TABS.fastForEach { NavigationSuiteItem(it, navigationSuiteType) }
+-                    },
+-                ) {
++                val tabContent: @Composable () -> Unit = {
+                     AnimatedContent(
+                         targetState = tabNavigator.current,
+                         transitionSpec = {
+@@ -125,6 +142,50 @@ object HomeScreen : Screen() {
+                         }
+                     }
+                 }
++
++                if (tabletUi) {
++                    NavigationSuiteScaffold(
++                        navigationSuiteType = navigationSuiteType,
++                        state = navigationSuiteState,
++                        navigationSuiteColors = NavigationSuiteDefaults.colors(
++                            navigationRailContainerColor = MaterialTheme.colorScheme
++                                .surfaceColorAtElevation(3.dp),
++                        ),
++                        navigationItemVerticalArrangement = Arrangement.Center,
++                        navigationItems = {
++                            TABS.fastForEach { NavigationSuiteItem(it, navigationSuiteType) }
++                        },
++                    ) {
++                        tabContent()
++                    }
++                } else {
++                    Column(
++                        modifier = Modifier
++                            .fillMaxSize()
++                            .background(MaterialTheme.colorScheme.background),
++                    ) {
++                        Box(
++                            modifier = Modifier
++                                .weight(1f)
++                                .then(
++                                    if (showBar) {
++                                        Modifier.consumeWindowInsets(WindowInsets.navigationBars)
++                                    } else {
++                                        Modifier
++                                    },
++                                ),
++                        ) {
++                            tabContent()
++                        }
++                        AnimatedVisibility(
++                            visible = showBar,
++                            enter = expandVertically(),
++                            exit = shrinkVertically(),
++                        ) {
++                            GlassNavigationBar()
++                        }
++                    }
++                }
+             }
+ 
+             val goToLibraryTab = { tabNavigator.current = LibraryTab }
+@@ -165,6 +226,69 @@ object HomeScreen : Screen() {
+         }
+     }
+ 
++    @Composable
++    private fun GlassNavigationBar() {
++        val tabNavigator = LocalTabNavigator.current
++        val navigator = LocalNavigator.currentOrThrow
++        val scope = rememberCoroutineScope()
++        Row(
++            modifier = Modifier
++                .navigationBarsPadding()
++                .padding(horizontal = 12.dp, vertical = 8.dp)
++                .fillMaxWidth()
++                .glass(CircleShape)
++                .padding(6.dp),
++        ) {
++            TABS.fastForEach { tab ->
++                val selected = tabNavigator.current::class == tab::class
++                val color = if (selected) {
++                    MaterialTheme.colorScheme.primary
++                } else {
++                    MaterialTheme.colorScheme.onSurfaceVariant
++                }
++                val highlight by animateColorAsState(
++                    targetValue = if (selected) color.copy(alpha = 0.18f) else Color.Transparent,
++                    label = "tabHighlight",
++                )
++                Column(
++                    modifier = Modifier
++                        .weight(1f)
++                        .clip(CircleShape)
++                        .background(highlight)
++                        .selectable(
++                            selected = selected,
++                            role = Role.Tab,
++                            onClick = {
++                                if (!selected) {
++                                    tabNavigator.current = tab
++                                } else {
++                                    scope.launch { tab.onReselect(navigator) }
++                                }
++                            },
++                        )
++                        .padding(vertical = 6.dp),
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                ) {
++                    val badge = tabBadge(tab)
++                    BadgedBox(badge = { badge?.invoke() }) {
++                        Icon(
++                            painter = tab.options.icon!!,
++                            contentDescription = null,
++                            tint = color,
++                        )
++                    }
++                    Text(
++                        text = tab.options.title,
++                        color = color,
++                        style = MaterialTheme.typography.labelSmall,
++                        maxLines = 1,
++                        overflow = TextOverflow.Ellipsis,
++                    )
++                }
++            }
++        }
++    }
++
+     @Composable
+     private fun NavigationSuiteItem(
+         tab: eu.kanade.presentation.util.Tab,
+diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/Glass.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/Glass.kt
+new file mode 100644
+index 0000000..1048ac2
+--- /dev/null
++++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/Glass.kt
+@@ -0,0 +1,31 @@
++package tachiyomi.presentation.core.components
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.graphics.compositeOver
++import androidx.compose.ui.unit.dp
++
++/** Light reflecting off the rim of a glass pane: bright top, faint middle, soft bottom. */
++val GlassRim = Brush.verticalGradient(
++    0f to Color.White.copy(alpha = 0.45f),
++    0.5f to Color.White.copy(alpha = 0.08f),
++    1f to Color.White.copy(alpha = 0.20f),
++)
++
++/** Tinted glass pane with a top sheen and a bright rim. */
++@Composable
++fun Modifier.glass(shape: Shape): Modifier {
++    val colors = MaterialTheme.colorScheme
++    val base = colors.primary.copy(alpha = 0.10f).compositeOver(colors.surfaceContainerHigh)
++    return clip(shape)
++        .background(base.copy(alpha = 0.88f))
++        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)))
++        .border(1.dp, GlassRim, shape)
++}
+diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SectionCard.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SectionCard.kt
+index f40fcdf..43b95f9 100644
+--- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SectionCard.kt
++++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SectionCard.kt
+@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ColumnScope
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.lazy.LazyItemScope
+-import androidx.compose.material3.ElevatedCard
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+@@ -27,17 +26,16 @@ fun LazyItemScope.SectionCard(
+         )
+     }
+ 
+-    ElevatedCard(
++    Column(
+         modifier = Modifier
+             .fillMaxWidth()
+             .padding(
+                 horizontal = MaterialTheme.padding.medium,
+                 vertical = MaterialTheme.padding.small,
+-            ),
+-        shape = MaterialTheme.shapes.extraLarge,
++            )
++            .glass(MaterialTheme.shapes.extraLarge)
++            .padding(MaterialTheme.padding.medium),
+     ) {
+-        Column(modifier = Modifier.padding(MaterialTheme.padding.medium)) {
+-            content()
+-        }
++        content()
+     }
+ }
