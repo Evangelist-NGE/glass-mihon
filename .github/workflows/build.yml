@@ -1,0 +1,47 @@
+name: Build Glass Mihon
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Get my patch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: mine
+
+      - name: Get Mihon 0.21.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: mihonapp/mihon
+          ref: v0.21.3
+          fetch-depth: 0
+          path: mihon
+
+      - name: Apply glass look
+        working-directory: mihon
+        run: git apply ../mine/glass.patch
+
+      - name: Set up JDK
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          java-version-file: mihon/.github/.java-version
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+
+      - name: Build APK
+        working-directory: mihon
+        run: ./gradlew assembleFoss
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: glass-mihon
+          path: mihon/app/build/outputs/apk/foss/*arm64-v8a*.apk
+          if-no-files-found: error
